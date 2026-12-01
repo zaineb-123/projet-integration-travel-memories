@@ -102,14 +102,16 @@ router.get(
   }),
 );
 
-/** Fil d'actualité : tampons récents des personnes que je suis, et pays qu'elles ont visités. */
+/** Fil d'actualité : tampons récents, pays et lieux géolocalisés des personnes suivies. */
 router.get(
   '/friends',
   authenticate,
   asyncHandler(async (req, res) => {
     const where = `m.status = 'published' AND ${visibleClause('$1')}
       AND m.user_id IN (SELECT following_id FROM follows WHERE follower_id = $1)`;
-    const [stamps, countries] = await Promise.all([
+
+    const [stamps, countries, places] = await Promise.all([
+      // Tampons récents par ami et par pays
       query(
         `SELECT u.username, u.full_name, u.avatar_url, min(m.country) AS country,
                 to_char(min(m.travel_date), 'YYYY-MM-DD') AS date
@@ -119,6 +121,8 @@ router.get(
          ORDER BY min(m.travel_date) DESC, u.username LIMIT 12`,
         [req.user!.id],
       ),
+
+      // Nombre d'amis ayant visité chaque pays
       query(
         `SELECT min(m.country) AS country, count(DISTINCT m.user_id)::int AS friends
          FROM memories m JOIN users u ON u.id = m.user_id
@@ -126,8 +130,26 @@ router.get(
          GROUP BY lower(m.country) ORDER BY count(DISTINCT m.user_id) DESC, min(m.country)`,
         [req.user!.id],
       ),
+
+      // Souvenirs géolocalisés des amis pour afficher leurs avatars sur la carte
+      query(
+        `SELECT m.id, m.title, m.city, m.country, m.latitude, m.longitude,
+                m.cover_image,
+                to_char(m.travel_date, 'YYYY-MM-DD') AS travel_date,
+                u.username, u.full_name, u.avatar_url
+         FROM memories m
+         JOIN users u ON u.id = m.user_id
+         WHERE ${where}
+           AND m.latitude IS NOT NULL
+           AND m.longitude IS NOT NULL
+           AND NOT (m.latitude = 0 AND m.longitude = 0)
+         ORDER BY m.travel_date DESC, m.id DESC
+         LIMIT 100`,
+        [req.user!.id],
+      ),
     ]);
-    return ok(res, { stamps, countries });
+
+    return ok(res, { stamps, countries, places });
   }),
 );
 

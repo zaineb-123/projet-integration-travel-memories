@@ -1,3 +1,4 @@
+
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { apiClient } from '@/lib/api/client';
@@ -25,9 +26,6 @@ export interface User {
   created_at: string;
 }
 
-/**
- * Register data type
- */
 interface RegisterData {
   username: string;
   email: string;
@@ -35,9 +33,6 @@ interface RegisterData {
   full_name: string;
 }
 
-/**
- * Auth response from API
- */
 interface AuthResponse {
   success: boolean;
   data: {
@@ -47,16 +42,13 @@ interface AuthResponse {
   message?: string;
 }
 
-/**
- * Auth store state and actions
- */
 interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
-  
+
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
@@ -74,91 +66,89 @@ export const useAuthStore = create<AuthState>()(
       isLoading: false,
       error: null,
 
-      /**
-       * Check authentication status
-       */
       checkAuth: () => {
-        const token = get().token;
-        const user = get().user;
+        const { token, user } = get();
         set({ isAuthenticated: !!(token && user) });
       },
 
-      /**
-       * Login with email and password
-       */
-      login: async (email: string, password: string) => {
+      login: async (email, password) => {
         set({ isLoading: true, error: null });
+
         try {
-          const response = await apiClient.post<AuthResponse>('/auth/login', { 
-            email, 
-            password,
-          });
-          
-          if (response.success && response.data) {
-            set({
-              user: response.data.user,
-              token: response.data.token,
-              isAuthenticated: true,
-              isLoading: false,
-              error: null,
-            });
-          } else {
-            throw new Error(response.message || 'Login failed');
+          const response = await apiClient.post<AuthResponse>(
+            '/auth/login',
+            { email, password }
+          );
+
+          if (!response.success || !response.data?.user || !response.data?.token) {
+            throw new Error(response.message || 'Réponse de connexion invalide');
           }
+
+          set({
+            user: response.data.user,
+            token: response.data.token,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
         } catch (error) {
-          const errorMessage = error instanceof ApiError 
-            ? error.message 
-            : 'Erreur lors de la connexion';
-          
-          set({ 
-            isLoading: false, 
+          const errorMessage =
+            error instanceof ApiError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'Erreur lors de la connexion';
+
+          set({
+            isLoading: false,
             error: errorMessage,
             isAuthenticated: false,
           });
-          
+
           logError(error, 'login');
           throw error;
         }
       },
 
-      /**
-       * Register new account
-       */
-      register: async (data: RegisterData) => {
+      register: async (data) => {
         set({ isLoading: true, error: null });
+
         try {
-          const response = await apiClient.post<AuthResponse>('/auth/register', data);
-          
-          if (response.success && response.data) {
-            set({
-              user: response.data.user,
-              token: response.data.token,
-              isAuthenticated: true,
-              isLoading: false,
-              error: null,
-            });
-          } else {
-            throw new Error(response.message || 'Registration failed');
+          const response = await apiClient.post<AuthResponse>(
+            '/auth/register',
+            data
+          );
+
+          if (!response.success || !response.data?.user || !response.data?.token) {
+            throw new Error(response.message || 'Réponse d’inscription invalide');
           }
+
+          set({
+            user: response.data.user,
+            token: response.data.token,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
         } catch (error) {
-          const errorMessage = error instanceof ApiError 
-            ? error.message 
-            : 'Erreur lors de l\'inscription';
-          
-          set({ 
-            isLoading: false, 
+          const errorMessage =
+            error instanceof ApiError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'Erreur lors de l’inscription';
+
+          set({
+            isLoading: false,
             error: errorMessage,
             isAuthenticated: false,
           });
-          
+
           logError(error, 'register');
           throw error;
         }
       },
 
-      /**
-       * Logout and clear auth state
-       */
       logout: () => {
         set({
           user: null,
@@ -168,17 +158,11 @@ export const useAuthStore = create<AuthState>()(
         });
       },
 
-      /**
-       * Set user data
-       */
-      setUser: (user: User) => {
+      setUser: (user) => {
         set({ user });
         get().checkAuth();
       },
 
-      /**
-       * Clear error message
-       */
       clearError: () => {
         set({ error: null });
       },
@@ -186,7 +170,6 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
-      // Only persist these fields
       partialize: (state) => ({
         user: state.user,
         token: state.token,

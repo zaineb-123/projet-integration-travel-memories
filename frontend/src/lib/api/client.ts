@@ -87,18 +87,27 @@ class ApiClient {
 
     // Handle 401 Unauthorized - Token expired or invalid
     if (status === 401 && this.getToken()) {
-      if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-        // Clear auth storage
-        try {
-          localStorage.removeItem('auth-storage');
-        } catch (e) {
-          logError(e, 'clearAuth');
-        }
-        
-        // Redirect to login
-        window.location.href = '/login';
-      }
+  const url = error.config?.url || '';
+
+  // Les compteurs ne doivent pas détruire la session utilisateur
+  const isUnreadCountRequest =
+    url.includes('/conversations/unread/count') ||
+    url.includes('/notifications/unread/count');
+
+  if (
+    !isUnreadCountRequest &&
+    typeof window !== 'undefined' &&
+    !window.location.pathname.includes('/login')
+  ) {
+    try {
+      localStorage.removeItem('auth-storage');
+    } catch (e) {
+      logError(e, 'clearAuth');
     }
+
+    window.location.href = '/login';
+  }
+}
 
     return new ApiError(status, message, data);
   }

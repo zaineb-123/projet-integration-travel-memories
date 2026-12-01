@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -41,9 +40,13 @@ import {
 
 export default function AdminReportsPage() {
   const { success, error: showError } = useToast();
+
   const [reports, setReports] = useState<Report[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState("");
+
+  // "all" est utilisé car Radix Select interdit value=""
+  const [statusFilter, setStatusFilter] = useState("all");
+
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [actionNote, setActionNote] = useState("");
@@ -55,8 +58,13 @@ export default function AdminReportsPage() {
 
   const loadReports = async () => {
     setIsLoading(true);
+
     try {
-      const response = await adminApi.getReports(1, statusFilter);
+      const response = await adminApi.getReports(
+        1,
+        statusFilter === "all" ? "" : statusFilter
+      );
+
       if (response.success && response.data) {
         setReports(response.data.reports);
       }
@@ -67,17 +75,27 @@ export default function AdminReportsPage() {
     }
   };
 
-  const handleResolveReport = async (action: "dismiss" | "resolve") => {
+  const handleResolveReport = async (
+    action: "dismiss" | "resolve"
+  ) => {
     if (!selectedReport) return;
 
     setIsSubmitting(true);
+
     try {
       await adminApi.updateReportStatus(
         selectedReport.id,
-        action === "resolve" ? "resolved" : "dismissed",
+        action === "resolve" ? "resolved" : "dismissed"
       );
-      success(action === "resolve" ? "Contenu supprimé" : "Signalement ignoré");
+
+      success(
+        action === "resolve"
+          ? "Contenu supprimé"
+          : "Signalement ignoré"
+      );
+
       await loadReports();
+
       setModalOpen(false);
       setActionNote("");
     } catch (err) {
@@ -91,12 +109,16 @@ export default function AdminReportsPage() {
     switch (status) {
       case "pending":
         return <Badge className="bg-yellow-500">En attente</Badge>;
+
       case "reviewed":
         return <Badge className="bg-blue-500">En cours</Badge>;
+
       case "resolved":
         return <Badge className="bg-green-500">Résolu</Badge>;
+
       case "dismissed":
         return <Badge variant="secondary">Ignoré</Badge>;
+
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -106,18 +128,29 @@ export default function AdminReportsPage() {
     switch (type) {
       case "memory":
         return <Flag className="h-4 w-4 text-red-500" />;
+
       case "user":
         return <AlertTriangle className="h-4 w-4 text-orange-500" />;
+
       case "comment":
         return <Flag className="h-4 w-4 text-purple-500" />;
+
       default:
         return <Flag className="h-4 w-4" />;
     }
   };
 
-  const pendingCount = reports.filter((r) => r.status === "pending").length;
-  const resolvedCount = reports.filter((r) => r.status === "resolved").length;
-  const dismissedCount = reports.filter((r) => r.status === "dismissed").length;
+  const pendingCount = reports.filter(
+    (r) => r.status === "pending"
+  ).length;
+
+  const resolvedCount = reports.filter(
+    (r) => r.status === "resolved"
+  ).length;
+
+  const dismissedCount = reports.filter(
+    (r) => r.status === "dismissed"
+  ).length;
 
   if (isLoading) {
     return (
@@ -148,6 +181,7 @@ export default function AdminReportsPage() {
               </div>
             </CardTitle>
           </CardHeader>
+
           <CardContent>
             <div className="text-3xl font-bold text-yellow-600">
               {pendingCount}
@@ -164,6 +198,7 @@ export default function AdminReportsPage() {
               </div>
             </CardTitle>
           </CardHeader>
+
           <CardContent>
             <div className="text-3xl font-bold text-green-600">
               {resolvedCount}
@@ -180,6 +215,7 @@ export default function AdminReportsPage() {
               </div>
             </CardTitle>
           </CardHeader>
+
           <CardContent>
             <div className="text-3xl font-bold text-gray-600">
               {dismissedCount}
@@ -192,13 +228,20 @@ export default function AdminReportsPage() {
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">Filtrer par statut:</span>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <span className="text-sm font-medium">
+              Filtrer par statut:
+            </span>
+
+            <Select
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+            >
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Tous" />
               </SelectTrigger>
+
               <SelectContent>
-                <SelectItem value="">Tous</SelectItem>
+                <SelectItem value="all">Tous</SelectItem>
                 <SelectItem value="pending">En attente</SelectItem>
                 <SelectItem value="reviewed">En cours</SelectItem>
                 <SelectItem value="resolved">Résolus</SelectItem>
@@ -216,7 +259,11 @@ export default function AdminReportsPage() {
             <CardContent className="py-12">
               <div className="text-center">
                 <Flag className="mx-auto h-12 w-12 text-gray-400 mb-2" />
-                <h3 className="text-lg font-medium">Aucun signalement</h3>
+
+                <h3 className="text-lg font-medium">
+                  Aucun signalement
+                </h3>
+
                 <p className="text-gray-500">
                   Tous les signalements ont été traités.
                 </p>
@@ -225,13 +272,17 @@ export default function AdminReportsPage() {
           </Card>
         ) : (
           reports.map((report) => (
-            <Card key={report.id} className="hover:shadow-md transition-shadow">
+            <Card
+              key={report.id}
+              className="hover:shadow-md transition-shadow"
+            >
               <CardContent className="p-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex gap-3 flex-1">
                     <div className="mt-1">
                       {getTypeIcon(report.target_type)}
                     </div>
+
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">
@@ -239,18 +290,23 @@ export default function AdminReportsPage() {
                           {report.target_type === "user" && "Utilisateur"}
                           {report.target_type === "comment" && "Commentaire"}
                         </h3>
+
                         <span className="text-sm text-gray-500">
                           #{report.target_id}
                         </span>
+
                         {getStatusBadge(report.status)}
                       </div>
+
                       <p className="mt-1 text-sm font-medium line-clamp-1">
                         {report.target_title}
                       </p>
+
                       <p className="mt-1 text-sm text-gray-600">
                         <span className="font-medium">Raison:</span>{" "}
                         {report.reason}
                       </p>
+
                       <p className="text-xs text-gray-400 mt-1">
                         Signalé par {report.reporter_name} •{" "}
                         {new Date(report.created_at).toLocaleString("fr-FR")}
@@ -282,11 +338,14 @@ export default function AdminReportsPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Examiner le signalement</DialogTitle>
+
             <DialogDescription>
               {selectedReport?.target_type === "memory" &&
                 "Cette mémoire a été signalée pour:"}
+
               {selectedReport?.target_type === "user" &&
                 "Cet utilisateur a été signalé pour:"}
+
               {selectedReport?.target_type === "comment" &&
                 "Ce commentaire a été signalé pour:"}
             </DialogDescription>
@@ -303,6 +362,7 @@ export default function AdminReportsPage() {
               <label className="text-sm font-medium">
                 Note d'action (optionnelle)
               </label>
+
               <Textarea
                 placeholder="Expliquez la décision prise..."
                 value={actionNote}
@@ -320,6 +380,7 @@ export default function AdminReportsPage() {
             >
               Annuler
             </Button>
+
             <Button
               variant="secondary"
               onClick={() => handleResolveReport("dismiss")}
@@ -331,8 +392,10 @@ export default function AdminReportsPage() {
               ) : (
                 <XCircle className="h-4 w-4" />
               )}
+
               Ignorer
             </Button>
+
             <Button
               variant="destructive"
               onClick={() => handleResolveReport("resolve")}
@@ -344,6 +407,7 @@ export default function AdminReportsPage() {
               ) : (
                 <CheckCircle className="h-4 w-4" />
               )}
+
               Supprimer
             </Button>
           </DialogFooter>

@@ -1,3 +1,4 @@
+
 import { apiClient } from './client';
 
 export interface TravelCountry {
@@ -41,12 +42,30 @@ export interface FriendStamp {
   date: string;
 }
 
+export interface FriendPlace {
+  id: number;
+  title: string;
+  city: string | null;
+  country: string;
+  latitude: number;
+  longitude: number;
+  cover_image: string;
+  travel_date: string;
+  username: string;
+  full_name: string;
+  avatar_url: string | null;
+}
+
 export interface FriendsStats {
   stamps: FriendStamp[];
   countries: { country: string; friends: number }[];
+  places: FriendPlace[];
 }
 
 export const statsApi = {
-  travel: (username: string): Promise<{ success: boolean; data: TravelStats }> => apiClient.get(`/stats/travel/${encodeURIComponent(username)}`),
-  friends: (): Promise<{ success: boolean; data: FriendsStats }> => apiClient.get('/stats/friends'),
+  travel: (username: string): Promise<{ success: boolean; data: TravelStats }> =>
+    apiClient.get(`/stats/travel/${encodeURIComponent(username)}`),
+
+  friends: (): Promise<{ success: boolean; data: FriendsStats }> =>
+    apiClient.get('/stats/friends'),
 };

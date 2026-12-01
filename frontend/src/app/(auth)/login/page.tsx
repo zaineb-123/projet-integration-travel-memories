@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -29,6 +30,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading } = useAuthStore();
+
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -39,58 +41,91 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
-  const onSubmit = async (data: LoginForm) => {
-    setError(null);
-    try {
-      await login(data.email, data.password);
-      router.push("/feed");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur de connexion");
-    }
-  };
+ const onSubmit = async (data: LoginForm) => {
+  setError(null);
 
+  try {
+    await login(data.email, data.password);
+
+    // Lire le store après la connexion réussie
+    const { user } = useAuthStore.getState();
+
+    if (!user) {
+      throw new Error('Utilisateur introuvable après connexion');
+    }
+
+    console.log('Utilisateur connecté :', user);
+    console.log('Rôle :', user.role);
+
+    if (user.role?.toLowerCase() === 'admin') {
+      router.replace('/admin');
+    } else {
+      router.replace('/feed');
+    }
+  } catch (err) {
+    setError(err instanceof Error ? err.message : 'Erreur de connexion');
+  }
+};
   return (
     <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-blue-50 to-indigo-100 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Connexion</CardTitle>
+          <CardTitle className="text-2xl">
+            Connexion
+          </CardTitle>
+
           <CardDescription>
             Connectez-vous pour partager vos voyages
           </CardDescription>
         </CardHeader>
+
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
+
             {error && (
               <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
                 {error}
               </div>
             )}
+
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">
+                Email
+              </Label>
+
               <Input
                 id="email"
                 type="email"
                 placeholder="vous@exemple.com"
                 {...register("email")}
               />
+
               {errors.email && (
-                <p className="text-sm text-red-500">{errors.email.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.email.message}
+                </p>
               )}
             </div>
+
             <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe</Label>
+              <Label htmlFor="password">
+                Mot de passe
+              </Label>
+
               <Input
                 id="password"
                 type="password"
                 placeholder="••••••••"
                 {...register("password")}
               />
+
               {errors.password && (
                 <p className="text-sm text-red-500">
                   {errors.password.message}
                 </p>
               )}
             </div>
+
             <div className="text-right">
               <Link
                 href="/forgot-password"
@@ -99,15 +134,25 @@ export default function LoginPage() {
                 Mot de passe oublié ?
               </Link>
             </div>
+
           </CardContent>
+
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isLoading}
+            >
               {isLoading ? "Connexion..." : "Se connecter"}
             </Button>
+
             <p className="text-center text-sm text-gray-600">
               Pas encore de compte ?{" "}
-              <Link href="/register" className="text-blue-600 hover:underline">
-                S&apos;inscrire
+              <Link
+                href="/register"
+                className="text-blue-600 hover:underline"
+              >
+                S'inscrire
               </Link>
             </p>
           </CardFooter>
